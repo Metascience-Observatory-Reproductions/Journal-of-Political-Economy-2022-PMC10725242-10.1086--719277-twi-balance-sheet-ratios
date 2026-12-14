@@ -41,8 +41,8 @@ Findings discussed in this README file are presented for informational purposes 
    `make_excerpt.py` so that each value reads back exactly as stored.
 2. **Get the code.**
    ```
-   git clone https://github.com/Metascience-Observatory-Reproductions/Journal-of-Political-Economy-2022-10.1086--719277-twi-balance-sheet-ratios.git
-   cd Journal-of-Political-Economy-2022-10.1086--719277-twi-balance-sheet-ratios
+   git clone https://github.com/Metascience-Observatory-Reproductions/Journal-of-Political-Economy-2022-PMC10725242-10.1086--719277-twi-balance-sheet-ratios.git
+   cd Journal-of-Political-Economy-2022-PMC10725242-10.1086--719277-twi-balance-sheet-ratios
    ```
 3. **Install.** Python 3, then
    ```
