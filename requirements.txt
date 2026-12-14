@@ -1,0 +1,2 @@
+numpy
+pandas  # only for --package (reading the package's .dta files) and make_excerpt.py
