@@ -130,7 +130,7 @@ Findings discussed in this README file are presented for informational purposes 
    war_variables.dta: 500,911 of 500,916 balance-sheet values and 11,534 of 11,575 firms' share_managers_left reproduced
    ```
 7. **Stata.** `replay.do` does the same in Stata 14 or later: `do replay.do "sources/datasets"` in a
-   fresh session. **It was written without access to Stata and has not been run.** Its part B cannot
+   fresh session. **This file was written without access to Stata and has not itself been run.** The same recipe has been run in Stata: an independent economist reproduced all five variables in Stata 15.1 from their own do-file (reported 15 December 2026), with the same counts, including 11,534 of 11,575 firms for `share_managers_left`. Part B of `replay.do` cannot
    recreate the session that made `share_managers_left`, since the first 385,552 outputs of that
    session were used for something unknown; it moves the generator to the same output with 385,552
    `runiform()` calls instead.
@@ -498,7 +498,7 @@ to consider first, with what each would have to account for:
 | `make_excerpt.py` | writes the excerpt from the package (pandas) |
 | `replay.py` | regenerates the five variables (NumPy); `--package` for every row of the package |
 | `generate.py` | the program under *Finding* (standard library only) |
-| `replay.do` | the same in Stata 14+; written without Stata, not run |
+| `replay.do` | the same in Stata 14+; this file is not run, the recipe was confirmed in Stata 15.1 by a third party |
 | `checks.py` | supporting observations 1–14 (1–5, 11 and 12 on the excerpt without `--package`) |
 | `compare.csv` | written by `replay.py`: published, generated and diff for each value (the excerpt's is committed) |
 | `requirements.txt` | numpy; pandas for `--package` |

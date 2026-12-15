@@ -2,7 +2,9 @@
 * share_managers_left (part B) of the TWI replication package's war_variables.dta with Stata's own
 * generator, and report how far they are from the stored values.
 *
-* WRITTEN WITHOUT ACCESS TO STATA AND NOT RUN. Please report any error.
+* THIS FILE WAS WRITTEN WITHOUT ACCESS TO STATA AND HAS NOT ITSELF BEEN RUN. Please report any error.
+* The recipe it implements was reproduced in Stata 15.1 by an independent economist, from their own
+* do-file, with the same counts (reported 15 December 2026).
 * Needs Stata 14 or later (mt64, the default generator since Stata 14).
 *
 * usage, in a fresh Stata session started in this folder:
