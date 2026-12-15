@@ -2,25 +2,19 @@
 
 **Summary**
 
-- In the paper's replication package, four balance-sheet and income variables of `war_variables.dta`
-  (`revenues`, `investment`, `current_assets`, `total_assets`; 11,575 applicant firms, 1940–1950)
-  each equal another variable of the file times a Stata `runiform(a, b)` draw on round bounds:
-  **500,911 of 500,916 values** (125,229 firm-years per variable) are reproduced to float precision.
-  The draws are consecutive outputs of Stata's default generator in a freshly launched Stata (seed
-  123456789, no `set seed` needed), one per firm-year of the 1935–1955 panel in id-year order. The
-  main analysis file `app_main_outcomes_yearly.dta` carries the same `current_assets` for 1935–1955:
-  175,998 of 176,003 reproduced.
-- A fifth variable, the **share of top managers who left the firm** (`share_managers_left`, one value
-  per firm), equals `0.52 + 0.08 × rnormal()` from another fresh Stata session, firm ids 1 to 11,575
-  in order: **11,534 of 11,575 firms** identical as stored. The other 41 are exactly the firms whose
-  regenerated value is above 0.73 or below 0.25; they carry values between 0.04 and 0.24. This
-  variable defines the groups of the paper's analysis of manager turnover (appendix Figure A10).
-- The paper describes all five as measured: items digitized from firms' annual reports, and a share
-  computed by comparing lists of top executives. The package says its datasets were made by "simply
-  stripping identifying information". No do-file builds these datasets or draws these numbers, and
-  we found no statement that any of them is simulated or imputed.
-- As built, capital exceeds total assets in all 125,229 firm-years, and inventory exceeds current
-  assets in 24.5% of firm-years of the main file. The reproduced values also enter the printed
+- In the paper's replication package, `revenues`, `investment`, `current_assets` and `total_assets`
+  of `war_variables.dta` (11,575 applicant firms, 1940–1950) each equal another variable times a
+  Stata `runiform(a, b)` draw on round bounds: **500,911 of 500,916 values** reproduced. The draws
+  are consecutive outputs of a freshly launched Stata (seed 123456789), one per firm-year of the
+  1935–1955 panel; the main analysis file's `current_assets` gives 175,998 of 176,003.
+- The **share of top managers who left** (`share_managers_left`, one value per firm) equals
+  `0.52 + 0.08 × rnormal()` from another fresh Stata session, firm ids 1 to 11,575 in order:
+  **11,534 of 11,575 firms**. The other 41 are exactly the firms regenerated above 0.73 or below
+  0.25. It defines the groups of the manager-turnover analysis (appendix Figure A10).
+- The paper describes all five as measured (annual reports; lists of top executives). The package
+  says its datasets were made by "simply stripping identifying information". No do-file builds these
+  datasets or draws these numbers; we found no statement that any is simulated or imputed.
+- As built, capital exceeds total assets in every firm-year. The reproduced values also enter
   Table 1 (current assets) and appendix Table A6 ("Log investment").
 
 **Paper.** Bianchi N., Giorcelli M. "The Dynamics and Spillovers of Management Interventions:
@@ -161,25 +155,20 @@ financial reports to measure the share of top managers leaving the firm between 
 training and 1955, the last year available in our sample. Between 4% and 73% of top executives left
 their firms in the years after the program." The notes to appendix Figure A10 and Table A17 add: "To
 compute this variable, we compare the list of top executives in 1955 (or last year in which a firm is
-observed) to the list of top executives in period 0, the year of the TWI training." The Table A17
-note defines its split as "an above-median (52 percent) share of top executives leaving the company".
-The stored values run from 0.0385 to 0.7300 (observation 14), the range the text states.
+observed) to the list of top executives in period 0, the year of the TWI training." The stored values
+run from 0.0385 to 0.7300 (observation 14), the range the text states.
 
 **Where it is used.** No do-file reads `share_managers_left` itself. `JPE-2020-0781_figureA10.do`
 estimates Figure A10, panels D–F (sales, TFP and ROA by tertile of managers leaving; the main text
 cites them as "table A10, panels D–F"), separately for each value of `median_managers` in
 `app_main_outcomes_yearly.dta`, which is the tertile of `share_managers_left` (observation 14).
 `JPE-2020-0781_tableA17.do` uses `above_median_managers` from `practices_managers.dta`, which has no
-firm id, so its link to these values could not be checked. The package description calls
-`practices_managers.dta` a "Dataset that allows us to study retention of management practices in firms
-with different share of managers leaving after training."
+firm id, so its link to these values could not be checked.
 
 The package's description file (`JPE-2020-0781_descriptions.pdf`, section 1) says: "Most
 intermediate datasets are created simply stripping identifying information and keeping the variables
-required to generate the results." It describes `war_variables.dta` as "Datasets to study
-relationship of applicants with government. Each observation is a firm-year combination." Neither
-the paper, the appendix nor the package says that any of these variables is simulated, imputed or
-perturbed.
+required to generate the results." Neither the paper, the appendix nor the package says that any of
+these variables is simulated, imputed or perturbed.
 
 **Authors' code.** A text search of all 42 do-files for `runiform`, `uniform(`, `rnormal`,
 `invnormal`, `set seed` and `seed(` finds only the option `bootstrap(50) seed(26)` of the 18 `wyoung`
@@ -189,8 +178,7 @@ The do-files were read as text and not run.
 
 ## Finding
 
-In Stata, the package's language, these lines give the same numbers. It is a reconstruction; the
-package contains no code that makes these variables.
+In Stata these lines give the same numbers (a reconstruction; the package has no such code).
 
 ```stata
 * Session A: fresh Stata 14+ session (seed 123456789), the 1935-1955 panel sorted by id year;
@@ -341,18 +329,13 @@ with open("share_managers_left.csv", "w") as f:
   | 3 | 0.8855 | 0.59083626 | 0.59083629 |
   | 4 | −0.1735 | 0.50611808 | 0.50611806 |
 
-  Each stored value is the nearest float to the generated one.
 - **Cut-offs.** The 11,534 reproduced firms have regenerated values 0.25237786 to 0.72999703
   (z −3.345 to 2.625). The 37 replaced firms above have 0.73000100 to 0.81990956, the 4 below
   0.18660383 to 0.24529683. So the upper cut is 0.73 to within 4 × 10⁻⁶; the lower lies between
   0.24530 and 0.25238. The replaced firms' stored values are 0.0385 to 0.2441.
-- **Reproduced** means |published / generated − 1| < 3 × 10⁻⁷, the rounding of a single-precision
-  float (Stata's default storage type). "Identical as stored" means the stored value is the nearest
-  float to the generated number.
-- **Inputs.** `annual_sales` and `capital` are taken as stored; `investment` uses the stored
-  `revenues`. `annual_sales` and `capital` themselves are not reproduced here.
-- The bounds and parameters are round: 2 and 7, .10 and .28, .10 and .20, .45 and .60, mean .52 and
-  SD .08.
+- **Reproduced**: |published / generated − 1| < 3 × 10⁻⁷, single-precision rounding. "Identical
+  as stored": the stored float is the nearest to the generated number. Inputs (`annual_sales`,
+  `capital`, and `revenues` for `investment`) are taken as stored.
 
 Run and check it as in *How to reproduce*.
 
@@ -375,8 +358,7 @@ nearest 128. `compare.csv` has all 550 rows of the excerpt, with `share_managers
 
 ## Supporting observations (`python checks.py --package sources/datasets`)
 
-These need no generator, except observations 5, 10, 11, 12 and 13. All on `war_variables.dta`
-unless stated.
+All on `war_variables.dta` unless stated.
 
 1. **Bounds.** Each ratio stays inside its recipe's bounds in every one of the 11 years:
    revenues / annual_sales 2.000056–6.999986, investment / revenues 0.100000–0.279997,
@@ -386,23 +368,20 @@ unless stated.
    (uniform: −1.2); SD / ((b − a)/√12) = 1.000–1.003.
 3. **Redrawn every year.** Correlation of a firm's ratio with its ratio the year before: 0.006,
    −0.001, 0.003, 0.002 (113,654 pairs).
-4. **Capital > total assets in 125,229 of 125,229 firm-years** (capital / total assets 1.667–2.222),
-   which `total_assets = capital × runiform(.45, .60)` implies.
+4. **Capital > total assets in 125,229 of 125,229 firm-years** (ratio 1.667–2.222).
 5. **Control.** Tested against the neighbouring blocks of draws instead of the recipe's, at most
    0.001% of rows fall within the tolerance (one or two rows by chance), against 99.998–100% for the
    recipe's block.
-6. **Inventory > current assets** in 30,894 of 125,229 firm-years (24.7%) here and 43,060 of
-   176,003 (24.5%; 11,203 of 11,575 firms at least once) in `app_main_outcomes_yearly.dta`, although
-   the paper reads inventory as a share of current assets.
+6. **Inventory > current assets** in 30,894 of 125,229 firm-years (24.7%), and 43,060 of 176,003
+   (24.5%) in the main file, although the paper reads inventory as part of current assets.
 7. **Main file.** `current_assets / capital` in `app_main_outcomes_yearly.dta`, 1935–1955: inside
    0.1–0.2 in all 21 years, KS distance 0.0018 (critical 0.0039), excess kurtosis −1.198,
    year-to-year correlation 0.002.
-8. **Table 1.** `summary_stats.dta` (the file `JPE-2020-0781_table1.do` reads; no firm id) gives
-   for 1939 current assets mean 18.40, SD 8.02, min 5.31, max 170.72 and total assets 64.45, 25.79,
-   23.03, 900.89, the figures printed in Table 1, Panel A. Its 1940–1945 current and total assets
-   values all equal (as stored, in millions) reproduced values of the two files above. For 1939,
-   7,606 of its 11,575 current-asset values equal a 1939 value of `app_main_outcomes_yearly.dta`,
-   which has 7,600 distinct non-missing values that year.
+8. **Table 1.** `summary_stats.dta` (read by `JPE-2020-0781_table1.do`) gives for 1939 current
+   assets 18.40 / 8.02 / 5.31 / 170.72 and total assets 64.45 / 25.79 / 23.03 / 900.89 (mean, SD,
+   min, max), as printed in Table 1, Panel A. Its 1940–1945 values all equal reproduced values (in
+   millions); for 1939, 7,606 of its 11,575 current-asset values equal a 1939 value of the main
+   file (7,600 distinct non-missing values).
 9. **Investment.** `investment` in `app_main_outcomes_yearly.dta` equals `war_variables.dta`'s in
    all 125,229 shared firm-years, and its `ln_investment` (appendix Table A6, column 5, "Log
    investment") is log(investment) in all 176,003 firm-years.
@@ -437,8 +416,7 @@ to consider first, with what each would have to account for:
   firm-year of all four balance-sheet variables and every applicant firm's share, be undisclosed, use
   bounds under which capital exceeds total assets everywhere, and differ from Table B1's definitions
   (investment as the change in gross fixed assets).
-- **A disclosure we missed.** We searched the article, the online appendix, the package description
-  and the do-files.
+- **A disclosure we missed** (we searched the article, appendix, package description and do-files).
 
 ## Not explained
 
@@ -471,16 +449,15 @@ to consider first, with what each would have to account for:
 
 - **`runiform()`.** Stata 14+ uses MT19937-64 (`init_genrand64(seed)`) and returns the top 53 bits
   of each 64-bit output, with the lowest of them set, times 2⁻⁵³ (always an odd multiple of 2⁻⁵³).
-  The manual prints the launch-seed values to 15 digits only; the last bit was found in a Stata/MP
-  19.0 export, which `replay.py` checks (seed 42). Stata sets the seed to 123456789 at launch, so a
-  session that never types `set seed` draws exactly this stream. `runiform(a, b)` is taken as
-  a + (b − a) × `runiform()`, computed in double precision; `gen` stores the result as a float.
+  The last bit was found in a Stata/MP 19.0 export (`replay.py` checks seed 42). Stata sets the seed
+  to 123456789 at launch. `runiform(a, b)` is taken as a + (b − a) × `runiform()` in double
+  precision; `gen` stores a float.
 - **`rnormal()`.** Stata does not document it. It was worked out from the same export: Knuth's
   Algorithm M (Marsaglia, MacLaren and Bray), 31 cells of width 1/8 and a tail beyond 3.875, chosen
   through a 64-bucket alias table; the first output gives the sign. Our version agrees with 35 million
   exported Stata draws within 5 × 10⁻¹⁴ (about 4 in 10 bit for bit, because the table constants are
-  recomputed rather than copied). `replay.py` checks the first six launch-seed draws within 10⁻¹³.
-  The difference is far below float rounding, so it does not affect the counts above.
+  recomputed rather than copied). `replay.py` checks the first six launch-seed draws within 10⁻¹³;
+  the difference is far below float rounding.
 - **Rounding.** Neighbouring single-precision floats are 6 × 10⁻⁸ to 1.2 × 10⁻⁷ apart (relative), so
   the tolerance 3 × 10⁻⁷ allows a few float steps; firm id 1, 1941, `total_assets` is one step above
   the nearest float.
