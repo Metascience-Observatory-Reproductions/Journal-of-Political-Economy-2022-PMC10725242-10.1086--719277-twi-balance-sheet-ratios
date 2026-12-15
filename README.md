@@ -11,7 +11,14 @@
   `0.52 + 0.08 × rnormal()` from another fresh Stata session, firm ids 1 to 11,575 in order:
   **11,534 of 11,575 firms**. The other 41 are exactly the firms regenerated above 0.73 or below
   0.25. It defines the groups of the manager-turnover analysis (appendix Figure A10).
-- The paper describes all five as measured (annual reports; lists of top executives). The package
+- **Added 15 December 2026.** The yearly **share of drafted employees** (`share_drafted_year`,
+  1942–1945) equals `runiform(.03, .085)`, the first 46,300 draws of a fresh session: **46,300 of
+  46,300 values**. Their sum per firm is Table 1's "Share drafted employees (1942–45)".
+  **Inventory** equals `capital × runiform(.10, .15)` from the same stream as the four variables
+  above in every firm-year of the nontrained firms but one (58,693 of 58,694) and in trained firms
+  before training; from the year of training on, 61% of trained firms' values differ from it.
+- The paper describes all seven as measured (annual reports; lists of top executives; replacement
+  schedules). The package
   says its datasets were made by "simply stripping identifying information". No do-file builds these
   datasets or draws these numbers; we found no statement that any is simulated or imputed.
 - As built, capital exceeds total assets in every firm-year. The reproduced values also enter
@@ -135,6 +142,17 @@ Findings discussed in this README file are presented for informational purposes 
    session were used for something unknown; it moves the generator to the same output with 385,552
    `runiform()` calls instead.
 
+8. **Drafted share and inventory.** `python replay_more.py` runs on
+   `drafted_inventory_excerpt.csv` (firm ids 1–50) and ends with `all checked values reproduced`;
+   `python replay_more.py --package sources/datasets` tests every row. From its output:
+   ```
+   war_variables.dta (11,575 applicant firms, 1940-1950)
+     share_drafted_year = runiform(.03, .085), draws 0-46,299: 46,300 of 46,300 reproduced; 35,050 identical as stored; years 1942-1945
+     inventory = capital * runiform(.10, .15), draws 5,623,424-5,866,488: 99,207 of 125,229 reproduced; 58,833 identical as stored
+       treatment_full == 0: 58,693 of 58,694 firm-years reproduced
+       treatment_full == 1: 40,514 of 66,535 firm-years reproduced
+   ```
+
 ## Dataset
 
 The paper (section III.B, "Data on Firm Performance") says: "We constructed a panel data set of firm
@@ -157,6 +175,14 @@ their firms in the years after the program." The notes to appendix Figure A10 an
 compute this variable, we compare the list of top executives in 1955 (or last year in which a firm is
 observed) to the list of top executives in period 0, the year of the TWI training." The stored values
 run from 0.0385 to 0.7300 (observation 14), the range the text states.
+
+**Drafted share and inventory.** Section III.A says the replacement schedules gave "the share of
+drafted employees, of each firm between 1941 and 1945". Table 1, Panel C prints "Share drafted
+employees (1942–45)" as .23 / .03 / .13 / .33 (mean, SD, minimum, maximum); section VII.B reports
+"mobilization rates of their workforce between 13% and 33%". Figure A10, panels A–C, splits firms
+by `median_draftees`, the tertile of `share_drafted_tot` (observation 16). Table 1, Panel A prints Inventory
+as 15.37 / 6.24 / 5.21 / 181.02; `ln_inventory` is an outcome in the do-files for Tables 3–5,
+appendix Tables A9–A11, A13 and A17 and Figure A4, panel D ("Inventory").
 
 **Where it is used.** No do-file reads `share_managers_left` itself. `JPE-2020-0781_figureA10.do`
 estimates Figure A10, panels D–F (sales, TFP and ROA by tertile of managers leaving; the main text
@@ -181,12 +207,16 @@ The do-files were read as text and not run.
 In Stata these lines give the same numbers (a reconstruction; the package has no such code).
 
 ```stata
-* Session A: fresh Stata 14+ session (seed 123456789), the 1935-1955 panel sorted by id year;
-* four other one-draw-per-row variables come first (draws 0 - 972,299, not identified)
+* Session A: fresh Stata 14+ session (seed 123456789), the 1935-1955 panel sorted by id year
+gen share_drafted_year = runiform(.03, .085) if inrange(year, 1942, 1945)   // draws 0 - 46,299
+* ... 926,000 draws not identified (46,300 - 972,299) ...
 gen revenues       = annual_sales * runiform(2, 7)
 gen investment     = revenues     * runiform(.10, .28)
 gen current_assets = capital      * runiform(.10, .20)
 gen total_assets   = capital      * runiform(.45, .60)
+* ... 3,678,819 draws not identified (1,944,600 - 5,623,418) ...
+gen inventory      = capital      * runiform(.10, .15)
+* then inventory was changed in 61% of trained firms' years from the year of training on (not traced)
 
 * Session B: another fresh session; one row per applicant firm, sorted by id; the session first
 * used 385,552 64-bit outputs on something unknown
@@ -385,9 +415,11 @@ All on `war_variables.dta` unless stated.
 9. **Investment.** `investment` in `app_main_outcomes_yearly.dta` equals `war_variables.dta`'s in
    all 125,229 shared firm-years, and its `ln_investment` (appendix Table A6, column 5, "Log
    investment") is log(investment) in all 176,003 firm-years.
-10. **Other blocks.** For draws 0–972,299 and 1,944,600–2,916,899 of session A, no stored float
-    variable of `war_variables.dta` and no ratio of two of them (90 variables, 8,010 ratios)
-    correlates with the draws beyond |r| = 0.077; the four recipes give 1.000.
+10. **Other blocks.** For draws 0–972,299 and 1,944,600–2,916,899 of session A, taken one per row
+    of the 21-year panel, no stored float variable of `war_variables.dta` and no ratio of two of
+    them (90 variables, 8,010 ratios) correlates with the draws beyond |r| = 0.077; the four
+    recipes give 1.000. (`share_drafted_year` uses draws 0–46,299 four per firm, which this test
+    did not try.)
 11. **`share_managers_left`** has one value per firm in every year with data (11,575 of 11,575
     firms); the cut-offs are those under *Finding*, and the 41 firms not reproduced are listed.
 12. **Control.** The same test against the `rnormal()` draws 12,000 later: 0 of 11,575 firms.
@@ -398,6 +430,23 @@ All on `war_variables.dta` unless stated.
     0.518642). `median_managers` in `app_main_outcomes_yearly.dta` splits 4,867 firms into three
     groups of 1,623, 1,622 and 1,622 with `share_managers_left` 0.0385–0.4864, 0.4864–0.5521 and
     0.5522–0.7295, without overlap.
+
+From `replay_more.py --package sources/datasets` and `summary_stats.dta`:
+
+15. **Table 1, drafted share.** Each firm's four yearly draws sum to its `share_drafted_tot`
+    (11,575 of 11,575 firms): 0.1331 to 0.3295, mean 0.2301, SD 0.0317, the .23 / .03 / .13 / .33
+    of Table 1 and the 13% to 33% of the text.
+16. **Draft tertiles.** `median_draftees` splits 4,867 firms into groups of 1,623, 1,622 and 1,622
+    with `share_drafted_tot` 0.1355–0.2165, 0.2165–0.2445 and 0.2445–0.3268, without overlap.
+17. **Inventory by training** (main file). Nontrained firms (`treatment_full == 0`): 80,190 of
+    80,191 firm-years reproduced (firm 4742, 1950, is 3 × 10⁻⁷ away, at the tolerance). Trained
+    firms: 30,165 of 30,280 before training (the other 115 are 23 in each of five years), 25,332 of
+    65,532 from the year of training on; in the rest, stored over generated has a median of
+    0.974–0.995, depending on the year. One draw later, 1 value is reproduced; 243,075 draws later, none.
+18. **"More than 80% of current assets."** In `summary_stats.dta`, 1939 inventory is 15.37 / 6.24 /
+    5.21 / 181.02, as in Table 1, and mean inventory over mean current assets is 0.835. Capital ×
+    `runiform(.10, .15)` over capital × `runiform(.10, .20)` has expected ratio 0.125 / 0.150 =
+    0.833. That file has no firm id, so its rows could not be matched to draws.
 
 ## Possible explanations
 
@@ -420,9 +469,12 @@ to consider first, with what each would have to account for:
 
 ## Not explained
 
-- **Session A before output 972,300 and from 1,944,600 on.** Four one-draw-per-row variables
-  (972,300 = 4 × 243,075) probably came first; none of the stored variables or their ratios lines up
-  with them (observation 10). Other transformations were not tested.
+- **Session A, draws 46,300–972,299 and 1,944,600–5,623,418**: not matched to any variable. That
+  `share_drafted_year` shares a session with the others is assumed; a second fresh session would
+  look the same.
+- **Trained firms' inventory.** How the 40,200 values from training on that differ from
+  capital × draw, and the 115 before, were set was not traced. Whether `capital` or `annual_sales`
+  was changed for trained firms was not examined.
 - **Session B before output 385,552**: what the first 385,552 outputs of that session were used for.
   A search of 2,812 series from 7 package files against 193 million `rnormal()` draws of the launch
   seed, run for the project but not part of this repository, found no other variable.
@@ -442,8 +494,9 @@ to consider first, with what each would have to account for:
 ## Open checks
 
 - Run `replay.do` in Stata 14 or later.
-- Ask the authors how revenues, investment, current assets, total assets and the share of managers
-  leaving were obtained for each firm, and whether the package's values are those used for the paper.
+- Ask the authors how revenues, investment, current assets, total assets, inventory, the share of
+  drafted employees and the share of managers leaving were obtained for each firm, and whether the
+  package's values are those used for the paper.
 
 ## Technical notes
 
@@ -464,7 +517,8 @@ to consider first, with what each would have to account for:
 
 ## Status
 
-- Found with `rngdetect` version 0.4.0's Stata mt64 generator in a hand analysis, 2026-12-14.
+- Found with `rngdetect` version 0.4.0's Stata mt64 generator in a hand analysis, 2026-12-14;
+  `share_drafted_year` and `inventory` by a search of column ratios against the stream, 2026-12-15.
 - Reviewer verdict: *pending*.
 - The authors and the journal have not been contacted.
 - This repository documents a reproducible numerical match and does not establish how or why the
@@ -497,6 +551,8 @@ to consider first, with what each would have to account for:
 | `war_variables_excerpt.csv` | firm ids 1–50, 1940–1950: `id`, `year` and seven variables, as stored in the package |
 | `make_excerpt.py` | writes the excerpt from the package (pandas) |
 | `replay.py` | regenerates the five variables (NumPy); `--package` for every row of the package |
+| `replay_more.py` | regenerates `share_drafted_year`, `share_drafted_tot` and `inventory` (NumPy); `--package` for every row |
+| `drafted_inventory_excerpt.csv` | firm ids 1–50, 1940–1950: those variables with `capital` and `treatment_full`, as stored |
 | `generate.py` | the program under *Finding* (standard library only) |
 | `replay.do` | the same in Stata 14+; this file is not run, the recipe was confirmed in Stata 15.1 by a third party |
 | `checks.py` | supporting observations 1–14 (1–5, 11 and 12 on the excerpt without `--package`) |
@@ -509,10 +565,12 @@ to consider first, with what each would have to account for:
 ```
 pip install -r requirements.txt
 python replay.py
+python replay_more.py
 python checks.py
 python generate.py
 python replay.py --package sources/datasets
 python checks.py --package sources/datasets
+python replay_more.py --package sources/datasets
 ```
 
 **Funding stated.** None in the article.
