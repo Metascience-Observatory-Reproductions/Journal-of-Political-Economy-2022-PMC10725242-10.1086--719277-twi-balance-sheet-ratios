@@ -1,4 +1,5 @@
-"""Write war_variables_excerpt.csv: firm ids 1-50, years 1940-1950, from the package's war_variables.dta.
+"""Write war_variables_excerpt.csv: firm ids 1-50, years 1940-1950, from the package's war_variables.dta
+(share_managers_left has one value per firm, repeated on the firm's rows, as in the package).
 
     python make_excerpt.py DATASETS      # DATASETS = the replication package's datasets folder
 
@@ -10,7 +11,8 @@ import sys
 import numpy as np
 import pandas as pd
 
-COLS = ["id", "year", "annual_sales", "revenues", "investment", "capital", "current_assets", "total_assets"]
+COLS = ["id", "year", "annual_sales", "revenues", "investment", "capital", "current_assets", "total_assets",
+        "share_managers_left"]
 df = pd.read_stata(f"{sys.argv[1]}/war_variables.dta", columns=COLS, convert_categoricals=False)
 df = df[df.id <= 50].sort_values(["id", "year"])
 with open("war_variables_excerpt.csv", "w") as f:

@@ -1,5 +1,6 @@
-* replay.do: regenerate revenues, investment, current_assets and total_assets of the TWI replication
-* package's war_variables.dta with Stata's own generator, and report how far they are from the stored values.
+* replay.do: regenerate revenues, investment, current_assets and total_assets (part A) and
+* share_managers_left (part B) of the TWI replication package's war_variables.dta with Stata's own
+* generator, and report how far they are from the stored values.
 *
 * WRITTEN WITHOUT ACCESS TO STATA AND NOT RUN. Please report any error.
 * Needs Stata 14 or later (mt64, the default generator since Stata 14).
@@ -65,3 +66,32 @@ list id year revenues g_revenues investment g_investment current_assets g_curren
     (rd_current_assets >= 3e-7 & !missing(rd_current_assets)) |                                    ///
     (rd_total_assets >= 3e-7 & !missing(rd_total_assets)),                                         ///
     noobs abbreviate(16)
+
+
+* ---------------------------------------------------------------------------------------------
+* Part B: share_managers_left = rnormal(.52, .08), one value per firm, firm ids 1 to 11,575 in order.
+* In the session that made it, the draws start at 64-bit output 385,552 of a fresh Stata; what the
+* first 385,552 outputs were used for is not known, so this part cannot recreate that session.
+* It only puts the generator at the same output: runiform() takes exactly one 64-bit output per call,
+* so 385,552 runiform() calls after the launch seed leave the generator where the pass begins.
+* Also written without Stata and not run.
+clear
+set rng mt64
+set seed 123456789
+set obs 385552
+gen double skip = runiform()            // outputs 0 - 385,551
+clear
+set obs 11575
+gen long id = _n
+gen double g_share = rnormal(.52, .08)  // outputs 385,552 - 421,482 (taken as .52 + .08 * rnormal())
+tempfile shares
+save `shares'
+
+use id year share_managers_left if year == 1940 using `"`datadir'/war_variables.dta"', clear
+merge 1:1 id using `shares', keep(match) nogenerate
+gen double rd_share = abs(share_managers_left / g_share - 1)
+quietly count if rd_share < 3e-7
+display as text "share_managers_left: " as result r(N) as text " of " as result _N as text " firms reproduced"
+quietly count if rd_share >= 3e-7 & (g_share < .25 | g_share > .73)
+display as text "  not reproduced and regenerated outside .25-.73: " as result r(N)
+list id share_managers_left g_share if rd_share >= 3e-7, noobs

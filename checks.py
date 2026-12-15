@@ -1,4 +1,4 @@
-"""Checks on the four reproduced variables, most of which need no generator.
+"""Checks on the five reproduced variables, most of which need no generator.
 
     python checks.py                      # the excerpt in this repository (firm ids 1-50, 1940-50)
     python checks.py --package DATASETS   # the package's datasets folder (needs pandas); the README's numbers
@@ -16,6 +16,12 @@ Package only:
 9. investment in app_main_outcomes_yearly.dta equals war_variables.dta's, and ln_investment = log(investment).
 10. The draws before block 4 and after block 7: no stored variable, and no ratio of two stored
    variables, lines up with them.
+share_managers_left (11-12 also on the excerpt):
+11. One value per firm; the cut-offs between the firms that are reproduced and the 41 that are not;
+    where the pass lies when the session is read as rnormal() draws from output 0.
+12. Control: the same test against the rnormal() draws 12,000 later.
+13. Nonapplicant firms (summary_stats_nonapp.dta) against the continuation of the stream.
+14. The paper's range (4% to 73%) and Figure A10's tertiles (median_managers in app_main_outcomes_yearly.dta).
 """
 import argparse
 import sys
@@ -179,6 +185,84 @@ def package_checks(d, u):
         print(f"  block {k:2d} (draws {k * replay.PANEL:,}-{(k + 1) * replay.PANEL - 1:,}): {c:.3f} ({where})")
 
 
+def share_checks(d, w):
+    """11-14: share_managers_left (session B: rnormal() from 64-bit output 385,552)."""
+    S = replay.SHARE
+    if d:
+        data = replay.read_dta(f"{d}/war_variables.dta", ["id", "year", S])
+    else:
+        data = replay.read_excerpt(replay.EXCERPT)
+    ids, x = data["id"], data[S]
+    firms = np.unique(ids)
+    vals = [np.unique(x[(ids == f) & np.isfinite(x)]) for f in firms]
+    print(f"\n11. {S}: {sum(len(v) == 1 for v in vals):,} of {len(firms):,} firms have one value in every year "
+          f"with data")
+    fx = np.array([v[0] for v in vals], dtype=np.float32)
+    zall, p = [], replay.SHARE_START
+    for _ in range(12_000 + replay.FIRMS):
+        z1, p = replay.rnormal(w, p)
+        zall.append(z1)
+    zall = np.array(zall)
+    z = zall[firms - 1]
+    g = replay.SHARE_MEAN + replay.SHARE_SD * z
+    ok = g.astype(np.float32) == fx
+    print(f"  reproduced (identical as stored): {int(ok.sum()):,} of {len(firms):,} firms")
+    print(f"  regenerated value of reproduced firms: {g[ok].min():.8f} to {g[ok].max():.8f} "
+          f"(z {z[ok].min():.6f} to {z[ok].max():.6f})")
+    hi, lo = ~ok & (g > replay.SHARE_MEAN), ~ok & (g < replay.SHARE_MEAN)
+    if hi.any():
+        print(f"  not reproduced, regenerated above: {int(hi.sum())} firms, {g[hi].min():.8f} to {g[hi].max():.8f} "
+              f"(z {z[hi].min():.6f} to {z[hi].max():.6f})")
+    if lo.any():
+        print(f"  not reproduced, regenerated below: {int(lo.sum())} firms, {g[lo].min():.8f} to {g[lo].max():.8f} "
+              f"(z {z[lo].min():.6f} to {z[lo].max():.6f})")
+    if (~ok).any():
+        print(f"  stored values of the firms not reproduced: {fx[~ok].min():.6f} to {fx[~ok].max():.6f}; "
+              f"firm ids {', '.join(str(int(f)) for f in firms[~ok])}")
+    starts, q = set(), 0                                  # parse from output 0 up to the pass
+    while q <= replay.SHARE_START:
+        starts.add(q)
+        _, q = replay.rnormal(w, q)
+    print(f"  read as rnormal() draws from output 0, a draw starts at output {replay.SHARE_START:,}: "
+          f"{replay.SHARE_START in starts} (draw {sorted(starts).index(replay.SHARE_START):,})")
+    worst = 0
+    for s0 in range(1, 2001):                             # other starting outputs fall into step
+        q, k = s0, 0
+        while q not in starts:
+            _, q = replay.rnormal(w, q)
+            k += 1
+        worst = max(worst, k)
+    print(f"  parses starting at outputs 1-2,000 fall into step with the parse from output 0 within {worst} draws")
+    zc = zall[12_000 + firms - 1]
+    gc = (replay.SHARE_MEAN + replay.SHARE_SD * zc).astype(np.float32)
+    print(f"\n12. Control: the same test with the draws 12,000 later: {int((gc == fx).sum())} of {len(firms):,} firms "
+          f"identical, {int((np.abs(fx / gc - 1) < replay.TOL).sum())} within 3e-7")
+    if not d:
+        return
+    import pandas as pd
+    n = pd.read_stata(f"{d}/summary_stats_nonapp.dta", columns=["id", "year", "applied", S], convert_categoricals=False)
+    n = n[(n.year == 1939) & (n.applied == 0)].sort_values("id")
+    nx = n[S].to_numpy(np.float32)
+    nid = n.id.to_numpy(np.int64)
+    w2 = replay.words(replay.SHARE_START + 4 * (nid.max() + 100))
+    zz, p = [], replay.SHARE_START
+    for _ in range(nid.max()):
+        z1, p = replay.rnormal(w2, p)
+        zz.append(z1)
+    zz = np.array(zz)
+    gn = (replay.SHARE_MEAN + replay.SHARE_SD * zz[nid - 1]).astype(np.float32)
+    print(f"\n13. Nonapplicant firms in summary_stats_nonapp.dta (1939): {len(nx):,} firms, ids {nid.min():,}-{nid.max():,}, "
+          f"{S} {np.nanmin(nx):.4f} to {np.nanmax(nx):.4f}; equal to the stream continued in id order "
+          f"(draw = id - 1): {int((gn == nx).sum())}; within 3e-7: {int((np.abs(nx / gn - 1) < replay.TOL).sum())}")
+    print(f"\n14. Applicant firms' stored {S}: min {fx.min():.6f}, max {fx.max():.6f}, median {np.median(fx):.6f}")
+    a = pd.read_stata(f"{d}/app_main_outcomes_yearly.dta", columns=["id", "median_managers"], convert_categoricals=False)
+    t = a.groupby("id").median_managers.max().dropna()
+    share = pd.Series(fx, index=firms)
+    for k in sorted(t.unique()):
+        v = share[t.index[t == k]]
+        print(f"  median_managers = {int(k)} (Figure A10, panels D-F): {len(v):,} firms, {S} {v.min():.6f} to {v.max():.6f}")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--package", metavar="DATASETS", help="the replication package's datasets folder")
@@ -196,6 +280,7 @@ def main():
     control(data, u)
     if args.package:
         package_checks(args.package, u)
+    share_checks(args.package, replay.words(replay.SHARE_START + 4 * (replay.FIRMS + 12_000)))
 
 
 if __name__ == "__main__":
