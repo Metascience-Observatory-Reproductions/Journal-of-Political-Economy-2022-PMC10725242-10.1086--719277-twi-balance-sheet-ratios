@@ -204,24 +204,50 @@ The do-files were read as text and not run.
 
 ## Finding
 
-In Stata these lines give the same numbers (a reconstruction; the package has no such code).
+In Stata these lines give the same numbers (a reconstruction; the package has no such code). The lines for
+the four balance-sheet variables and `share_managers_left` were confirmed in Stata 15.1 by an independent
+economist; the `share_drafted_year` and `inventory` lines and the filler draws are translated from
+`replay_more.py` and have not been run in Stata.
+
+Session A (uniform draws):
 
 ```stata
-* Session A: fresh Stata 14+ session (seed 123456789), the 1935-1955 panel sorted by id year
-gen share_drafted_year = runiform(.03, .085) if inrange(year, 1942, 1945)   // draws 0 - 46,299
-* ... 926,000 draws not identified (46,300 - 972,299) ...
-gen revenues       = annual_sales * runiform(2, 7)
-gen investment     = revenues     * runiform(.10, .28)
-gen current_assets = capital      * runiform(.10, .20)
-gen total_assets   = capital      * runiform(.45, .60)
-* ... 3,678,819 draws not identified (1,944,600 - 5,623,418) ...
-gen inventory      = capital      * runiform(.10, .15)
-* then inventory was changed in 61% of trained firms' years from the year of training on (not traced)
+clear
+set seed 123456789     // the state of a newly opened Stata 14 or later; a fresh session needs no set seed
+set obs 243075         // one row per firm and year: ids 1-11,575 x 1935-1955, in id-year order
+generate long id  = ceil(_n / 21)
+generate int year = 1935 + mod(_n - 1, 21)
+* merge 1:1 id year with the package's annual_sales and capital here
 
-* Session B: another fresh session; one row per applicant firm, sorted by id; the session first
-* used 385,552 64-bit outputs on something unknown
-gen share_managers_left = rnormal(.52, .08)
-* then the 41 firms with a value above .73 or below .25 got other values (not traced)
+generate share_drafted_year = runiform(.03, .085) if inrange(year, 1942, 1945)   // draws 0-46,299
+forvalues k = 1/3 {
+    generate double unused`k' = runiform()              // draws 46,300-972,299 (926,000 draws),
+}                                                       // not identified
+generate double unused4 = runiform() if _n <= 196775
+generate revenues       = annual_sales * runiform(2, 7)       // draws 972,300-1,215,374
+generate investment     = revenues     * runiform(.10, .28)   // draws 1,215,375-1,458,449
+generate current_assets = capital      * runiform(.10, .20)   // draws 1,458,450-1,701,524
+generate total_assets   = capital      * runiform(.45, .60)   // draws 1,701,525-1,944,599
+forvalues k = 5/19 {
+    generate double unused`k' = runiform()              // draws 1,944,600-5,623,418 (3,678,819 draws),
+}                                                       // not identified
+generate double unused20 = runiform() if _n <= 32694
+generate inventory      = capital      * runiform(.10, .15)   // draws 5,623,419-5,866,493
+* stored inventory differs in 61% of trained firms' years from the year of training on (not traced)
+```
+
+Session B (normal draws), another fresh session:
+
+```stata
+clear
+set seed 123456789
+set obs 385552
+generate double skip = runiform()       // outputs 0-385,551, used by something not identified
+clear
+set obs 11575                           // one row per applicant firm, ids 1-11,575 in order
+generate long id = _n
+generate float share_managers_left = rnormal(.52, .08)   // outputs 385,552-421,482
+* 41 firms with a value above .73 or below about .25 hold other values in the file (not traced)
 ```
 
 The same random numbers in plain Python (`generate.py`, a complete program; it writes the four
